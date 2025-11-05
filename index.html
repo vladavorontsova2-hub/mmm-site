@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Подарок для Матвея</title>
+<style>
+  :root{
+    --bg:#f7f6f2;
+    --spark1:#fff9d9;
+    --spark2:#fff3c0;
+    --cake-dark:#4a2b1a;
+    --cake-mid:#6b3f2a;
+    --cake-light:#e9dacb;
+    --paper:#f6e9cf;
+  }
+  html,body{height:100%;margin:0;font-family: "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing:antialiased;}
+  body{
+    display:flex; align-items:center; justify-content:center;
+    background: linear-gradient(180deg, #ffffff 0%, #f3f2ef 30%, #efece6 100%);
+    overflow:hidden;
+    color:#1b1b1b;
+  }
+
+  /* stage */
+  .stage{width:100%;max-width:1000px;height:700px;position:relative;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;}
+  .card{width:920px;height:620px;border-radius:18px;background:linear-gradient(180deg,#fff,#fbfaf8);box-shadow:0 18px 50px rgba(20,20,30,0.12);position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;}
+
+  /* shimmering sparks */
+  .sparkling{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;}
+  .spark{position:absolute;border-radius:50%;opacity:0.0;mix-blend-mode:screen;will-change:transform,opacity;}
+  /* we'll set sizes/colors via JS */
+
+  /* cake area */
+  .center{
+    position:relative; z-index:3; display:flex; flex-direction:column; align-items:center;
+  }
+  /* cake drawing using CSS */
+  .cake-wrap{position:relative;width:520px;height:300px;display:flex;align-items:center;justify-content:center;}
+  .cake{
+    width:420px;height:180px;border-radius:48% 48% 22% 22%/60% 60% 40% 40%;
+    background: linear-gradient(180deg,var(--cake-light) 0%, #fffaf6 10%, var(--cake-light) 100%);
+    box-shadow:0 20px 40px rgba(0,0,0,0.12), inset 0 -8px 14px rgba(0,0,0,0.05);
+    position:relative; z-index:3;
+  }
+  /* chocolate drip */
+  .cake::before{
+    content:""; position:absolute; left:0; right:0; top:6px; height:56%;
+    background: radial-gradient(120% 60% at 50% 0%, rgba(74,43,26,0.95) 0%, rgba(74,43,26,0.95) 40%, transparent 41%),
+                linear-gradient(180deg, rgba(74,43,26,0.95), rgba(60,33,20,0.96));
+    border-radius:48% 48% 0 0/60% 60% 0 0;
+    clip-path: path('M0 0 H420 V120 C380 140 360 110 320 118 C300 125 280 96 240 110 C200 126 160 110 120 120 C80 130 40 118 0 120 Z');
+    opacity:0.98;
+    transform-origin:center top; pointer-events:none;
+  }
+  /* cake base stripes to mimic the image */
+  .cake .stripe{
+    position:absolute;left:40px;right:40px;height:18px;background:linear-gradient(180deg,#6b3f2a,#5b3220);top:62px;border-radius:6px;opacity:0.95;
+  }
+  .cake .stripe2{position:absolute;left:40px;right:40px;height:18px;background:linear-gradient(180deg,#e9dacb,#e3d6c4);top:92px;border-radius:6px;opacity:0.95;}
+  .cake .shadow-oval{position:absolute;left:50%;bottom:-28px;transform:translateX(-50%);width:260px;height:56px;background:radial-gradient(closest-side, rgba(0,0,0,0.18), rgba(0,0,0,0));border-radius:50%;filter:blur(6px);opacity:0.9;}
+
+  /* tray of candles (source) */
+  .tray{position:absolute;bottom:26px;left:16px;right:16px;height:86px;display:flex;align-items:center;justify-content:center;z-index:4;pointer-events:auto;}
+  .tray-inner{background:rgba(0,0,0,0.03);backdrop-filter:blur(2px);padding:10px;border-radius:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:880px;}
+
+  /* candle element */
+  .candle{
+    width:16px;height:52px;border-radius:6px;position:relative;cursor:grab;touch-action:none;display:flex;align-items:flex-start;justify-content:center;flex-direction:column;
+    user-select:none;
+  }
+  .candle:active{cursor:grabbing;}
+  .candle .body{width:100%;height:66%;border-radius:5px;box-shadow:0 2px 6px rgba(0,0,0,0.18);position:relative}
+  .candle .stripe{position:absolute;left:2px;right:2px;height:3px;background:rgba(255,255,255,0.14);top:8px;border-radius:2px;transform:rotate(-10deg)}
+  .candle .flame{
+    position:absolute;top:-10px;left:50%;transform:translateX(-50%);width:10px;height:14px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;
+    background: radial-gradient(circle at 30% 30%, #fff4b8 0 25%, #ffd86e 30%, #ff7a2b 60%, transparent 62%);
+    filter:drop-shadow(0 4px 8px rgba(255,120,50,0.14));
+    pointer-events:none;
+    animation: flicker 900ms infinite;
+  }
+  @keyframes flicker{
+    0%{transform:translateX(-50%) translateY(0) scale(1);}
+    50%{transform:translateX(-50%) translateY(-3px) scale(0.96);}
+    100%{transform:translateX(-50%) translateY(0) scale(1);}
+  }
+  /* placed state */
+  .candle.placed{cursor:default;pointer-events:none;opacity:0.98;transform:scale(0.95)}
+
+  /* modal overlay & dialog */
+  .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:8;pointer-events:none;}
+  .dialog{
+    width:420px;background:#fff;border-radius:12px;padding:18px;text-align:center;box-shadow:0 18px 40px rgba(10,10,20,0.18);color:#111;transform:translateY(12px);opacity:0;transition:all 260ms ease;pointer-events:auto;
+  }
+  .dialog.show{opacity:1;transform:translateY(0)}
+  .dialog h2{margin:6px 0 10px;font-size:20px}
+  .btns{display:flex;gap:12px;justify-content:center;margin-top:12px}
+  .btn{padding:10px 16px;border-radius:8px;border:1px solid rgba(0,0,0,0.08);cursor:pointer;background:transparent}
+  .btn.primary{background:linear-gradient(90deg,#ffd3a6,#ffd0d8);border:none;color:#2a0a0a;font-weight:600}
+
+  /* envelope & letter */
+  .envelope-wrap{position:absolute;left:50%;top:52%;transform:translate(-50%,-40%) scale(0.96);z-index:9;pointer-events:none;opacity:0;transition:all 360ms ease;}
+  .envelope{width:320px;height:200px;position:relative;transform-origin:top center;}
+  .env-body{position:absolute;left:0;right:0;bottom:0;top:26%;background:#efe7dd;border-radius:8px;box-shadow:0 18px 40px rgba(0,0,0,0.18);overflow:hidden;display:flex;align-items:center;justify-content:center}
+  .env-flap{position:absolute;left:0;right:0;top:0;height:56%;background:#d9cfc2;transform-origin:top center;border-bottom-left-radius:8px;border-bottom-right-radius:8px;transition:transform 520ms cubic-bezier(.2,.9,.3,1)}
+  .env.open .env-flap{transform: rotateX(180deg) translateY(-8px)}
+  .letter{
+    width:86%;height:76%;background:linear-gradient(180deg,var(--paper),#f2e7c9);box-shadow:0 6px 22px rgba(0,0,0,0.12);transform:translateY(70%);transition:transform 520ms cubic-bezier(.2,.9,.3,1);border-radius:6px;padding:18px;overflow:auto;font-family: "Times New Roman", Georgia, serif;color:#2b2b2b;font-size:16px;line-height:1.45;
+  }
+  .env.open .letter{transform:translateY(8%)}
+
+  /* small hint */
+  .hint{position:absolute;left:18px;bottom:10px;font-size:13px;opacity:0.8;color:#3b3b3b;z-index:4}
+
+  /* responsive */
+  @media(max-width:900px){
+    .card{width:94%;height:86%}
+    .cake-wrap{width:360px;height:260px}
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="card" id="card">
+    <div class="sparkling" id="sparkling"></div>
+
+    <div class="center">
+      <div class="cake-wrap">
+        <div class="cake" id="cake" aria-label="Торт">
+          <div class="stripe"></div>
+          <div class="stripe2"></div>
+          <div class="shadow-oval"></div>
+        </div>
+      </div>
+
+      <div class="tray" id="tray">
+        <div class="tray-inner" id="trayInner"></div>
+      </div>
+    </div>
+
+    <div class="hint">Перетащи свечки на торт. После того как все 15 будут на торте, появится вопрос.</div>
+
+    <!-- modal question -->
+    <div class="overlay" id="overlay">
+      <div class="dialog" id="dialog">
+        <h2 id="dialogTitle">Хочешь ли ты увидеть свой подарок?</h2>
+        <div class="btns" id="dialogBtns">
+          <button class="btn" id="btnNo">Нет</button>
+          <button class="btn primary" id="btnYes">Да</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- envelope -->
+    <div class="envelope-wrap" id="envelopeWrap" aria-hidden="true">
+      <div class="envelope" id="envelope">
+        <div class="env-body"></div>
+        <div class="env-flap"></div>
+        <div class="letter" id="letter">с днём рождения Матвей!</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* ======== Sparkles (shimmering, moving) ======== */
+const sparkling = document.getElementById('sparkling');
+const SPARK_COUNT = 36;
+const sparkEls = [];
+function rand(min,max){return min + Math.random()*(max-min)}
+for(let i=0;i<SPARK_COUNT;i++){
+  const d = document.createElement('div');
+  d.className='spark';
+  const size = Math.floor(rand(2,8));
+  d.style.width = size+'px';
+  d.style.height = size+'px';
+  d.style.left = rand(0,100)+'%';
+  d.style.top = rand(0,100)+'%';
+  d.style.background = Math.random()>0.5 ? 'linear-gradient(180deg, '+getComputedStyle(document.documentElement).getPropertyValue('--spark1')+', '+getComputedStyle(document.documentElement).getPropertyValue('--spark2')+')' : getComputedStyle(document.documentElement).getPropertyValue('--spark2');
+  d.style.opacity = 0.0;
+  d.style.transform = `translate3d(0,0,0)`;
+  sparkling.appendChild(d);
+  sparkEls.push(d);
+}
+function animateSparks(){
+  for(const el of sparkEls){
+    const dur = rand(1500,3200);
+    const tx = rand(-20,20), ty = rand(-18,18), scale = rand(0.6,1.6);
+    el.animate([
+      { opacity:0, transform:`translate(${0}px,${0}px) scale(1)` },
+      { opacity:rand(0.4,1), transform:`translate(${tx}px,${ty}px) scale(${scale})` },
+      { opacity:0, transform:`translate(${0}px,${0}px) scale(1)` }
+    ], { duration: dur, iterations: Infinity, direction:'alternate', easing:'ease-in-out', delay: rand(0,900) });
+  }
+}
+animateSparks();
+
+/* ======== Candles creation & dragging ======== */
+const TOTAL = 15;
+const trayInner = document.getElementById('trayInner');
+const cake = document.getElementById('cake');
+const cakeRect = () => cake.getBoundingClientRect();
+let placedCount = 0;
+const placedIdx = Array(TOTAL).fill(false);
+const candleEls = [];
+// create 15 candles in tray
+for(let i=0;i<TOTAL;i++){
+  const c = document.createElement('div'); c.className='candle'; c.dataset.id = i;
+  const body = document.createElement('div'); body.className='body';
+  const stripe = document.createElement('div'); stripe.className='stripe';
+  body.appendChild(stripe);
+  const flame = document.createElement('div'); flame.className='flame';
+  c.appendChild(flame);
+  c.appendChild(body);
+  // color variation (soft pastel)
+  const hue = 10 + (i*18)%80;
+  body.style.background = `linear-gradient(180deg,hsl(${hue} 70% 78%), hsl(${hue} 60% 64%))`;
+  trayInner.appendChild(c);
+  candleEls.push(c);
+  makeDraggable(c);
+}
+
+/* compute slots on top edge of cake (elliptical top) */
+let slots = [];
+function computeSlots(){
+  const rect = cakeRect();
+  const left = rect.left + rect.width*0.08;
+  const right = rect.left + rect.width*0.92;
+  const width = right - left;
+  const topY = rect.top + rect.height*0.18; // approximate top surface
+  slots = [];
+  for(let i=1;i<=TOTAL;i++){
+    const x = left + (i/(TOTAL+1)) * width;
+    // slightly vary y to follow ellipse curve
+    const rel = Math.abs((i - (TOTAL+1)/2)/((TOTAL+1)/2));
+    const y = topY + rel*18; // middle lower a bit for sides
+    slots.push({x,y});
+  }
+}
+window.addEventListener('resize', ()=>{ computeSlots(); });
+setTimeout(computeSlots,200);
+
+/* dragging using pointer events (works for touch too) */
+function makeDraggable(el){
+  let dragging=false, offsetX=0, offsetY=0, startLeft=0, startTop=0, origPos=null, pointerId=null;
+  el.style.touchAction='none';
+
+  el.addEventListener('pointerdown',(e)=>{
+    if(el.classList.contains('placed')) return;
+    dragging=true;
+    pointerId = e.pointerId;
+    el.setPointerCapture(pointerId);
+    const r = el.getBoundingClientRect();
+    origPos = {left: r.left, top: r.top, w: r.width, h: r.height};
+    offsetX = e.clientX - r.left;
+    offsetY = e.clientY - r.top;
+    // move to fixed to allow free dragging
+    el.style.position = 'fixed';
+    el.style.left = origPos.left + 'px';
+    el.style.top = origPos.top + 'px';
+    el.style.zIndex = 40;
+    el.style.transition = 'transform 0.08s';
+    el.style.transform = 'scale(1.04)';
+  });
+
+  window.addEventListener('pointermove',(e)=>{
+    if(!dragging) return;
+    if(e.pointerId !== pointerId) return;
+    e.preventDefault();
+    const x = e.clientX - offsetX;
+    const y = e.clientY - offsetY;
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+  });
+
+  window.addEventListener('pointerup',(e)=>{
+    if(!dragging) return;
+    if(e.pointerId !== pointerId) return;
+    dragging=false;
+    el.releasePointerCapture?.(pointerId);
+    el.style.transform = '';
+    const elBox = el.getBoundingClientRect();
+    const centerX = elBox.left + elBox.width/2;
+    const centerY = elBox.top + elBox.height/2;
+    const cRect = cakeRect();
+    // check if inside cake rect area (top part)
+    if(centerX > cRect.left && centerX < cRect.right && centerY > cRect.top && centerY < cRect.bottom){
+      // find nearest free slot
+      computeSlots();
+      let nearest=-1, nd=1e9;
+      for(let i=0;i<slots.length;i++){
+        if(placedIdx[i]) continue;
+        const dx = centerX - slots[i].x;
+        const dy = centerY - slots[i].y;
+        const d = Math.hypot(dx,dy);
+        if(d<nd){ nd=d; nearest=i; }
+      }
+      if(nearest !== -1 && nd < 80){ // threshold
+        // snap
+        placedIdx[nearest]=true;
+        placedCount++;
+        el.classList.add('placed');
+        // place fixed at slot coordinates (taking into account candle size)
+        el.style.left = (slots[nearest].x - elBox.width/2) + 'px';
+        el.style.top = (slots[nearest].y - elBox.height/1.6) + 'px';
+        el.style.position = 'fixed';
+        el.style.zIndex = 30;
+        el.style.pointerEvents='none';
+        // slight settle animation
+        el.animate([{transform:'translateY(-6px)'},{transform:'translateY(0)'}],{duration:220,easing:'ease-out'});
+        // check completion
+        if(placedCount === TOTAL){
+          // show dialog
+          setTimeout(()=> showDialog(), 400);
+        }
+        return;
+      }
+    }
+    // return to tray (animate back)
+    el.style.transition = 'all 240ms ease';
+    el.style.left = origPos.left +'px';
+    el.style.top = origPos.top +'px';
+    setTimeout(()=>{ el.style.position='relative'; el.style.left=''; el.style.top=''; el.style.zIndex=''; el.style.transition=''; },260);
+  });
+}
+
+/* ======== Dialog logic ======== */
+const overlay = document.getElementById('overlay');
+const dialog = document.getElementById('dialog');
+const btnYes = document.getElementById('btnYes');
+const btnNo = document.getElementById('btnNo');
+const envelopeWrap = document.getElementById('envelopeWrap');
+const envelope = document.getElementById('envelope');
+const letter = document.getElementById('letter');
+
+function showDialog(){
+  overlay.style.pointerEvents='auto';
+  dialog.classList.add('show');
+}
+/* Hide dialog helper */
+function hideDialog(){
+  dialog.classList.remove('show');
+  setTimeout(()=>{ overlay.style.pointerEvents='none'; },320);
+}
+
+/* No -> show forced dialog with two yes options */
+btnNo.addEventListener('click', ()=>{
+  hideDialog();
+  setTimeout(()=> showForced(), 320);
+});
+
+btnYes.addEventListener('click', ()=>{
+  hideDialog();
+  setTimeout(()=> openEnvelope(), 360);
+});
+
+/* forced dialog */
+function showForced(){
+  overlay.style.pointerEvents='auto';
+  const title = document.getElementById('dialogTitle');
+  title.textContent = 'жаль, но, тебе все равно придется нажать да';
+  const btns = document.getElementById('dialogBtns');
+  btns.innerHTML = '';
+  const d1 = document.createElement('button'); d1.className='btn primary'; d1.textContent='Да';
+  const d2 = document.createElement('button'); d2.className='btn primary'; d2.textContent='Да';
+  btns.appendChild(d1); btns.appendChild(d2);
+  dialog.classList.add('show');
+  // both go to envelope
+  d1.addEventListener('click', ()=>{ hideDialog(); setTimeout(()=> openEnvelope(),300); });
+  d2.addEventListener('click', ()=>{ hideDialog(); setTimeout(()=> openEnvelope(),300); });
+}
+
+/* envelope opening */
+function openEnvelope(){
+  envelopeWrap.style.pointerEvents='auto';
+  envelopeWrap.style.opacity='1';
+  envelopeWrap.style.transform = 'translate(-50%,-35%) scale(1)';
+  envelope.classList.remove('open');
+  // show then open
+  setTimeout(()=>{
+    envelope.classList.add('open');
+    letter.style.transform = '';
+    // focus not necessary, but allow selection
+    letter.setAttribute('contenteditable','false');
+  },260);
+}
+
+/* initialize letter hidden transform (start down) */
+letter.style.transform = 'translateY(70%)';
+
+/* Accessibility: Enter to accept when dialog visible */
+document.addEventListener('keydown',(e)=>{
+  if(e.key === 'Enter' && dialog.classList.contains('show')){
+    btnYes.click();
+  }
+});
+
+/* Done */
+
+/* ======== Make flame slightly more alive (tiny horizontal jitter) ======== */
+(function flameJitter(){
+  const flot = ()=> {
+    const flames = document.querySelectorAll('.flame');
+    flames.forEach(f=>{
+      const tx = (Math.random()-0.5)*2;
+      const ty = (Math.random()-0.5)*2;
+      f.style.transform = `translateX(-50%) translateY(${ty}px) scale(${1+Math.random()*0.04}) rotate(${tx}deg)`;
+    });
+    requestAnimationFrame(flot);
+  };
+  requestAnimationFrame(flot);
+})();
+
+/* ========= End ========= */
+
+</script>
+</body>
+</html>
